@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Insights & Twitter Share</title>
+    <meta name="description" content="A beautiful and intuitive dashboard to fetch, browse, filter, and share Google Cloud BigQuery Release Notes on Twitter.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <div class="container">
+        <!-- Dashboard Header -->
+        <header>
+            <div class="brand-section">
+                <div class="logo-wrapper">
+                    <!-- Google Cloud BigQuery icon representation -->
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"/>
+                        <path d="M12 9v5h3" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <div class="title-container">
+                    <h1 id="app-heading">BigQuery Release Insights</h1>
+                    <p>Track updates and draft tweets instantly</p>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="sync-status">
+                    <div class="time-label">Last Synchronized</div>
+                    <div class="time-value" id="last-fetched-time">Loading...</div>
+                </div>
+                
+                <button class="btn-refresh" id="btn-refresh" aria-label="Refresh release notes">
+                    <!-- Refresh SVG -->
+                    <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Grid Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Column: Search & Filters & Stats -->
+            <section class="dashboard-col" aria-label="Filters and stats panel">
+                
+                <!-- Search Card -->
+                <div class="glass-card">
+                    <h2 class="card-title">Search Updates</h2>
+                    <div class="search-wrapper">
+                        <!-- Search SVG -->
+                        <svg class="search-icon" viewBox="0 0 24 24">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        <input type="text" id="search-input" class="search-input" placeholder="Type keywords, e.g. SQL, Gemini..." aria-label="Search release notes">
+                    </div>
+                </div>
+
+                <!-- Filters Card -->
+                <div class="glass-card">
+                    <h2 class="card-title">Filter by Category</h2>
+                    <nav class="filter-pills" id="filter-pills" aria-label="Category filters">
+                        <!-- Filters will be generated dynamically -->
+                        <div class="skeleton-text" style="height: 35px; border-radius: 0.5rem; margin-bottom: 0.5rem; width: 100%;"></div>
+                        <div class="skeleton-text" style="height: 35px; border-radius: 0.5rem; margin-bottom: 0.5rem; width: 100%;"></div>
+                        <div class="skeleton-text" style="height: 35px; border-radius: 0.5rem; margin-bottom: 0.5rem; width: 100%;"></div>
+                    </nav>
+                </div>
+
+                <!-- Quick Stats Card -->
+                <div class="glass-card">
+                    <h2 class="card-title">Quick Stats</h2>
+                    <div class="stat-widget">
+                        <div class="stat-item">
+                            <div class="stat-value" id="total-updates-count">0</div>
+                            <div class="stat-label">Total Notes</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="feature-count">0</div>
+                            <div class="stat-label">Features</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="announcement-count">0</div>
+                            <div class="stat-label">Announcements</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="deprecation-count">0</div>
+                            <div class="stat-label">Warnings</div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Middle Column: Release Notes Feed -->
+            <section class="dashboard-col" aria-label="Release notes feed container">
+                <div class="feed-container" id="feed-container">
+                    <!-- Release note cards will be populated dynamically -->
+                    <!-- Initial skeleton UI -->
+                    <div class="skeleton-card">
+                        <div class="skeleton-title skeleton-text"></div>
+                        <div class="skeleton-content-1 skeleton-text"></div>
+                        <div class="skeleton-content-2 skeleton-text"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-title skeleton-text"></div>
+                        <div class="skeleton-content-1 skeleton-text"></div>
+                        <div class="skeleton-content-2 skeleton-text"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Tweet Draft Center (Sticky) -->
+            <section class="dashboard-col sticky-col tweet-col" aria-label="Twitter draft control center">
+                <div class="glass-card" style="height: 100%; display: flex; flex-direction: column; gap: 1rem;">
+                    <h2 class="card-title">Tweet Draft Center</h2>
+                    
+                    <!-- Empty State -->
+                    <div class="empty-tweet-state" id="tweet-empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
+                        </svg>
+                        <p>Select a specific release note card from the feed to draft a tweet about it.</p>
+                    </div>
+                    
+                    <!-- Active State -->
+                    <div class="tweet-active-state" id="tweet-active-state" style="display: none;">
+                        
+                        <!-- Preset Templates -->
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Draft Preset Style</div>
+                            <div class="preset-selector">
+                                <button class="btn-preset active" id="preset-standard">📢 Standard</button>
+                                <button class="btn-preset" id="preset-technical">🛠️ Tech Details</button>
+                                <button class="btn-preset" id="preset-headline">🚨 Alert News</button>
+                            </div>
+                        </div>
+
+                        <!-- Live Twitter Post Preview -->
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Post Preview</div>
+                            <div class="twitter-preview-card">
+                                <div class="twitter-avatar">BQ</div>
+                                <div class="twitter-content">
+                                    <div class="twitter-user-info">
+                                        <span class="twitter-name">BigQuery News</span>
+                                        <span class="twitter-handle">@bq_release</span>
+                                        <span class="twitter-bullet">·</span>
+                                        <span class="twitter-time">now</span>
+                                    </div>
+                                    <div class="twitter-text" id="twitter-preview-text">
+                                        Generating preview text...
+                                    </div>
+                                    <!-- Native actions layout -->
+                                    <div class="twitter-actions">
+                                        <span class="twitter-action-btn">
+                                            <svg viewBox="0 0 24 24"><path d="M1.75 3A1.75 1.75 0 0 0 0 4.75v14A1.75 1.75 0 0 0 1.75 20.5h20.5A1.75 1.75 0 0 0 24 18.75v-14A1.75 1.75 0 0 0 22.25 3H1.75zM2 4.75a.25.25 0 0 1 .25-.25h19.5a.25.25 0 0 1 .25.25v14a.25.25 0 0 1-.25.25H2.25a.25.25 0 0 1-.25-.25v-14zM8 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3.75-2.25a.75.75 0 0 0 0 1.5h4.5a.75.75 0 0 0 0-1.5h-4.5zM8 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3.75-2.25a.75.75 0 0 0 0 1.5h4.5a.75.75 0 0 0 0-1.5h-4.5zM8 16a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3.75-2.25a.75.75 0 0 0 0 1.5h4.5a.75.75 0 0 0 0-1.5h-4.5z"/></svg>
+                                        </span>
+                                        <span class="twitter-action-btn">
+                                            <svg viewBox="0 0 24 24"><path d="M4.5 10.5C3.67 10.5 3 11.17 3 12s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm15 0c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm-7.5 0c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/></svg>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tweet text editing field -->
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem; flex-grow: 1;">
+                            <label for="tweet-textarea" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Edit Tweet Content</label>
+                            <textarea id="tweet-textarea" class="tweet-editor-textarea" aria-label="Edit tweet message content"></textarea>
+                            
+                            <div class="tweet-footer">
+                                <!-- Twitter status ring and text count indicator -->
+                                <div class="char-counter" id="char-counter-container">
+                                    <div class="char-ring">
+                                        <svg width="24" height="24" viewBox="0 0 24 24">
+                                            <circle class="char-ring-bg" cx="12" cy="12" r="9"/>
+                                            <circle class="char-ring-progress" id="char-progress-ring" cx="12" cy="12" r="9" transform="rotate(-90 12 12)"/>
+                                        </svg>
+                                    </div>
+                                    <span id="char-count">0/280</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions row -->
+                        <div class="tweet-actions-row">
+                            <button class="btn-secondary-action" id="btn-copy-tweet" aria-label="Copy tweet to clipboard">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                <span>Copy Draft</span>
+                            </button>
+                            <button class="btn-share" id="btn-share-twitter" aria-label="Post draft text to Twitter">
+                                <!-- X Logo SVG -->
+                                <svg viewBox="0 0 24 24" fill="currentColor" style="width: 14px; height: 14px;"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                                <span>Post to X</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div class="toast" id="toast" role="alert" aria-live="assertive" aria-atomic="true">Copied to clipboard!</div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
